@@ -6,7 +6,6 @@ import br.com.crudminicrm.service.ClienteService;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Scanner;
 
 public class MenuCliente {
 
@@ -15,9 +14,9 @@ public class MenuCliente {
     private static final String FORMATO_LINHA = "%-4s %-28.28s %-14s %-30.30s %-15s %-16s%n";
 
     private final ClienteService service;
-    private final Scanner entrada;
+    private final Entrada entrada;
 
-    public MenuCliente(ClienteService service, Scanner entrada) {
+    public MenuCliente(ClienteService service, Entrada entrada) {
         this.service = service;
         this.entrada = entrada;
     }
@@ -26,7 +25,7 @@ public class MenuCliente {
         int opcao;
         do {
             mostrarMenu();
-            opcao = lerInteiro("Escolha uma opção: ");
+            opcao = entrada.lerInteiro("Escolha uma opção: ");
             try {
                 switch (opcao) {
                     case 1 -> listar();
@@ -35,7 +34,7 @@ public class MenuCliente {
                     case 4 -> buscarPorNome();
                     case 5 -> atualizar();
                     case 6 -> excluir();
-                    case 0 -> System.out.println("Até logo!");
+                    case 0 -> System.out.println("Voltando ao menu principal.");
                     default -> System.out.println("Opção inválida.");
                 }
             } catch (NegocioException e) {
@@ -53,7 +52,7 @@ public class MenuCliente {
         System.out.println("4 - Buscar por nome");
         System.out.println("5 - Atualizar");
         System.out.println("6 - Excluir");
-        System.out.println("0 - Sair");
+        System.out.println("0 - Voltar");
     }
 
     // ---------- opções ----------
@@ -64,10 +63,10 @@ public class MenuCliente {
 
     private void cadastrar() throws NegocioException {
         System.out.println("--- Novo cliente ---");
-        String nome = lerTexto("Nome: ");
-        String cpf = lerTexto("CPF: ");
-        String email = lerTexto("E-mail: ");
-        String telefone = lerTexto("Telefone (com DDD): ");
+        String nome = entrada.lerTexto("Nome: ");
+        String cpf = entrada.lerTexto("CPF: ");
+        String email = entrada.lerTexto("E-mail: ");
+        String telefone = entrada.lerTexto("Telefone (com DDD): ");
 
         Cliente cliente = service.cadastrar(nome, cpf, email, telefone);
         System.out.println("Cliente cadastrado com sucesso!");
@@ -75,24 +74,24 @@ public class MenuCliente {
     }
 
     private void buscarPorId() throws NegocioException {
-        int id = lerInteiro("Id do cliente: ");
+        int id = entrada.lerInteiro("Id do cliente: ");
         mostrar(service.buscarPorId(id));
     }
 
     private void buscarPorNome() throws NegocioException {
-        String termo = lerTexto("Nome (ou parte dele): ");
+        String termo = entrada.lerTexto("Nome (ou parte dele): ");
         imprimirLista(service.buscarPorNome(termo));
     }
 
     private void atualizar() throws NegocioException {
-        int id = lerInteiro("Id do cliente a atualizar: ");
+        int id = entrada.lerInteiro("Id do cliente a atualizar: ");
         Cliente atual = service.buscarPorId(id);
 
         System.out.println("Aperte Enter sem digitar nada para manter o valor atual.");
-        String nome = lerTextoOuManter("Nome", atual.getNome(), atual.getNome());
-        String cpf = lerTextoOuManter("CPF", atual.getCpf(), formatarCpf(atual.getCpf()));
-        String email = lerTextoOuManter("E-mail", atual.getEmail(), atual.getEmail());
-        String telefone = lerTextoOuManter("Telefone", atual.getTelefone(),
+        String nome = entrada.lerTextoOuManter("Nome", atual.getNome(), atual.getNome());
+        String cpf = entrada.lerTextoOuManter("CPF", atual.getCpf(), formatarCpf(atual.getCpf()));
+        String email = entrada.lerTextoOuManter("E-mail", atual.getEmail(), atual.getEmail());
+        String telefone = entrada.lerTextoOuManter("Telefone", atual.getTelefone(),
                 formatarTelefone(atual.getTelefone()));
 
         Cliente atualizado = service.atualizar(id, nome, cpf, email, telefone);
@@ -101,13 +100,12 @@ public class MenuCliente {
     }
 
     private void excluir() throws NegocioException {
-        int id = lerInteiro("Id do cliente a excluir: ");
+        int id = entrada.lerInteiro("Id do cliente a excluir: ");
         Cliente cliente = service.buscarPorId(id);
         mostrar(cliente);
 
         System.out.println("Obs.: pedidos deste cliente, se houver, serão mantidos sem cliente vinculado.");
-        String resposta = lerTexto("Tem certeza que deseja excluir? (s/n): ").trim();
-        if (resposta.equalsIgnoreCase("s") || resposta.equalsIgnoreCase("sim")) {
+        if (entrada.confirmar("Tem certeza que deseja excluir? (s/n): ")) {
             service.excluir(id);
             System.out.println("Cliente excluído.");
         } else {
@@ -115,26 +113,7 @@ public class MenuCliente {
         }
     }
 
-    private String lerTexto(String pergunta) {
-        System.out.print(pergunta);
-        return entrada.nextLine();
-    }
-
-    private int lerInteiro(String pergunta) {
-        while (true) {
-            String texto = lerTexto(pergunta).trim();
-            try {
-                return Integer.parseInt(texto);
-            } catch (NumberFormatException e) {
-                System.out.println("Digite apenas números inteiros.");
-            }
-        }
-    }
-
-    private String lerTextoOuManter(String rotulo, String atual, String atualExibido) {
-        String texto = lerTexto(rotulo + " [" + atualExibido + "]: ").trim();
-        return texto.isEmpty() ? atual : texto;
-    }
+    // ---------- exibição ----------
 
     private void imprimirLista(List<Cliente> clientes) {
         if (clientes.isEmpty()) {
